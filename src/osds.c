@@ -205,22 +205,20 @@ static void RunOsd_PnJ(GOBJ *ft, GOBJ *ft_sub) {
     //if nana is dead return
     if (ft_sub_data->flags.dead) return;
     if (ft_data->kind != FTKIND_POPO) return;
-
+    //if nana is disconnected, reset and return. avoids false positives where a disconnected nana
+    //happens to jump on the same frame a pnj could occur
+    //isCopy flag documented in fighter.h:1325
+    const int CPU_FLAG_ISCOPY = 0x100;
+    if (!(ft_sub_data->cpu.xf8 & CPU_FLAG_ISCOPY)) {
+        pivot_frames[ft_data->ply] = 0;
+        jump_frames[ft_data->ply] = 0;
+        return;
+    }
 
     bool pivot_was_active = pivot_frames[ft_data->ply] != 0;
 
     //SUCCESSFUL AND LATE PNJ DETECTION
     if (pivot_frames[ft_data->ply] != 0) {
-
-        //if nana is disconnected, reset and return. avoids false positives where a disconnect nana
-        //happens to jump on the same frame a pnj could occur
-        //isCopy flag documented in fighter.h:1325
-        const int CPU_FLAG_ISCOPY = 0x100;
-        if (!(ft_sub_data->cpu.xf8 & CPU_FLAG_ISCOPY)) {
-            pivot_frames[ft_data->ply] = 0;
-            jump_frames[ft_data->ply] = 0;
-            return;
-        }
         const int late_pnj_window = 4;
         const int timeout = 6 + late_pnj_window;
         //timeout.
@@ -233,8 +231,9 @@ static void RunOsd_PnJ(GOBJ *ft, GOBJ *ft_sub) {
             Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_RED, "PNJ Fail. %dF Late", delta);
             pivot_frames[ft_data->ply] = 0;
         }
-        //success: nana jumped 6f after the smash turn, and popo never jumped.
-        else if (ft_sub_data->state_id == ASID_KNEEBEND && stc_match->time_frames - pivot_frames[ft_data->ply] == 6) {
+        //success: nana jumped 6f after the smash turn, and popo never jumped
+        else if ((ft_sub_data->state_id == ASID_KNEEBEND || ft_sub_data->state_id == ASID_JUMPAERIALB || ft_sub_data->state_id == ASID_JUMPAERIALF)
+                && stc_match->time_frames - pivot_frames[ft_data->ply] == 6) {
             Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_GREEN, "PNJ Success");
             pivot_frames[ft_data->ply] = 0;
         }
