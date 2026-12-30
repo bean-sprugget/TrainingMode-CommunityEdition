@@ -386,8 +386,8 @@ static void RunOSD_BoostedSquall(GOBJ *ft) {
         }
         // fail: returned to neutral >1f later
         else if (is_neutral_x && stc_match->time_frames - squall_frames[ft_data->ply] > 1) {
-            int delta = stc_match->time_frames - squall_frames[ft_data->ply] - 1;
-            Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_RED, "Boosted Squall %df Late", delta);
+            int frames_late = stc_match->time_frames - squall_frames[ft_data->ply] - 1;
+            Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_RED, "Boosted Squall %df Late", frames_late);
             squall_frames[ft_data->ply] = 0;
         }
     }
@@ -397,45 +397,44 @@ static void RunOSD_BoostedSquall(GOBJ *ft) {
     }
 
     // EARLY boosted squall DETECTION
-    // check when returning stick to neutral & when midair & not already iceblocking
     if (is_neutral_x && wasnt_neutral_x && is_airborne && !was_iceshot) {
         neutral_x_frames[ft_data->ply] = stc_match->time_frames;
     }
     
     if (neutral_x_frames[ft_data->ply] != 0) {
         const int early_window = 4;
-        int delta = stc_match->time_frames - neutral_x_frames[ft_data->ply];
-        if (ft_data->state_id == ASID_POPO_SPECIALAIRN) {
-            Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_RED, "Boosted Squall %df Early", delta + 1);
+        int frames_early = stc_match->time_frames - neutral_x_frames[ft_data->ply] + 1;
+        if (frames_early > early_window) {
             neutral_x_frames[ft_data->ply] = 0;
         }
-        else if (delta > early_window - 2) {
+        else if (ft_data->state_id == ASID_POPO_SPECIALAIRN && frames_early > 0) {
+            Message_Display(OSD_FighterSpecificTech, ft_data->ply, MSGCOLOR_RED, "Boosted Squall %df Early", frames_early);
             neutral_x_frames[ft_data->ply] = 0;
-        }
+        } 
     }
     
     prev_state[ft_data->ply] = ft_data->state_id;
 }
 
-static void RunOSD_Blizzoble(GOBJ *ft, GOBJ *ft_sub) {
-    if (!ft || !ft_sub) return;
-    const FighterData *ft_data = ft->userdata;
-    const FighterData *ft_sub_data = ft_sub->userdata;
-    if (ft_data->kind != FTKIND_POPO) return;
+// static void RunOSD_Blizzoble(GOBJ *ft, GOBJ *ft_sub) {
+//     if (!ft || !ft_sub) return;
+//     const FighterData *ft_data = ft->userdata;
+//     const FighterData *ft_sub_data = ft_sub->userdata;
+//     if (ft_data->kind != FTKIND_POPO) return;
     
-    if (ft_data->grab.victim != 0)
-    {
-        GOBJ *victim = ft_data->grab.victim;
-        FighterData *victim_data = victim->userdata;
+//     if (ft_data->grab.victim != 0)
+//     {
+//         GOBJ *victim = ft_data->grab.victim;
+//         FighterData *victim_data = victim->userdata;
 
-        ASID_CAPTUREDAMAGELW // this is how we keep track of it?  i guess we also need animation frame but that's ok
-        ASID_CAPTUREDAMAGEHI // if they are midair, basically, eg grab at ledge
-    }
+//         // ASID_CAPTUREDAMAGELW // this is how we keep track of it?  i guess we also need animation frame but that's ok
+//         // ASID_CAPTUREDAMAGEHI // if they are midair, basically, eg grab at ledge
+//     }
 
-    // if grabbing
-    // if nana blizzarding & opponent in damage
-    // see pummel time, i guess based on opp. mash out grab stun time
-}
+//     // if grabbing
+//     // if nana blizzarding & opponent in damage
+//     // see pummel time, i guess based on opp. mash out grab stun time
+// }
 
 void OSD_Think(GOBJ *event) {
     u32 osd_enabled = stc_memcard->TM_OSDEnabled;
@@ -464,7 +463,7 @@ void OSD_Think(GOBJ *event) {
             RunOsd_PnJ(ft, ft_sub);
             RunOsd_SquallHammer(ft);
             RunOSD_BoostedSquall(ft);
-            RunOSD_Blizzoble(ft, ft_sub);
+            // RunOSD_Blizzoble(ft, ft_sub);
             // ICE CLIMBERS OSDS END
         }
     }
