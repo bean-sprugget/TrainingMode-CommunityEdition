@@ -288,8 +288,6 @@ static void RunOsd_SquallHammer(GOBJ *ft) {
     static int prev_state[6] = {};
     static float start_height[6] = {};
     static float peak_height[6] = {};
-    static int mash_count[6] = {};
-    static float prev_y_vel[6] = {};
 
     if (!ft) return;
     const FighterData *ft_data = ft->userdata;
@@ -297,66 +295,29 @@ static void RunOsd_SquallHammer(GOBJ *ft) {
 
     int ply = ft_data->ply;
     int cur_state = ft_data->state_id;
-    float y_vel = ft_data->phys.self_vel.Y;
     bool is_squall = IsSquallHammer(cur_state);
     bool was_squall = IsSquallHammer(prev_state[ply]);
 
     if (is_squall && !was_squall) {
-        mash_count[ply] = 0;
         start_height[ply] = ft_data->phys.pos.Y;
         peak_height[ply] = 0.0f;
     }
 
     if (is_squall) {
-        if (y_vel > fabs(prev_y_vel[ply]) && was_squall) { // only count mashes that add height
-            ++mash_count[ply];
-        }
         float height_gained = ft_data->phys.pos.Y - start_height[ply];
         if (height_gained > peak_height[ply])
             peak_height[ply] = height_gained;
     } else if (was_squall) {
-        int message_color = (mash_count[ply] == 8) ? MSGCOLOR_GREEN : MSGCOLOR_WHITE;
+        bool was_synched = prev_state[ply] == ASID_POPO_SPECIALAIRS2 || prev_state[ply] == ASID_POPO_SPECIALS2;
+        float max_height = (was_synched) ? 86.75f : 24.69f; // synched & sopo respectively
+        TMLOG("MaxHeight:%.2f\n", max_height);
+        int message_color = (max_height <= peak_height[ply]) ? MSGCOLOR_GREEN : MSGCOLOR_WHITE;
         Message_Display(OSD_FighterSpecificTech, ply, message_color,
-                        "Squall Hammer\nMax Height: %.2f\nMash Count: %d", peak_height[ply], mash_count[ply]);
+                        "Squall Hammer\nMax Height: %.2f", peak_height[ply]);
     }
 
     prev_state[ply] = cur_state;
-    prev_y_vel[ply] = y_vel;
 }
-
-// may or may not really work
-/*static void RunOsd_SquallHammerBroken(GOBJ *ft) {
-    static int prev_state[6] = {};
-    static int mash_count[6] = {};
-    static float prev_y_vel[6] = {};
-
-    if (!ft) return;
-    const FighterData *ft_data = ft->userdata;
-    if (ft_data->kind != FTKIND_POPO) return;
-
-    int ply = ft_data->ply;
-    int cur_state = ft_data->state_id;
-    float y_vel = ft_data->phys.self_vel.Y;
-    bool is_squall = IsSquallHammer(cur_state); // aerial is complicated
-    bool was_squall = IsSquallHammer(prev_state[ply]);
-
-    if (is_squall && !was_squall) {
-        mash_count[ply] = 0;
-    }
-
-    if (is_squall) {
-        if (y_vel > fabs(prev_y_vel[ply]) && was_squall) { // only count mashes that add height
-            ++mash_count[ply];
-        }
-    } else if (was_squall) {
-        int message_color = (mash_count[ply] == 8) ? MSGCOLOR_GREEN : MSGCOLOR_WHITE;
-        Message_Display(OSD_FighterSpecificTech, ply, message_color,
-                        "Squall Hammer\nMash Count: %d", mash_count[ply]);
-    }
-
-    prev_state[ply] = cur_state;
-    prev_y_vel[ply] = y_vel;
-}*/
 
 static void RunOSD_BoostedSquall(GOBJ *ft) {
     static int squall_frames[6] = {};
@@ -428,7 +389,7 @@ static void RunOSD_BoostedSquall(GOBJ *ft) {
 //         FighterData *victim_data = victim->userdata;
 
 //         // ASID_CAPTUREDAMAGELW // this is how we keep track of it?  i guess we also need animation frame but that's ok
-//         // ASID_CAPTUREDAMAGEHI // if they are midair, basically, eg grab at ledge
+//         // ASID_CAPTUREDAMAGEHI // if you grab them from midair or smth
 //     }
 
 //     // if grabbing
